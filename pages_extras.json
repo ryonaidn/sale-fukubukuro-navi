@@ -1,0 +1,4 @@
+{
+  "_note": "GitHub Pages版の追加要素の設定。ga4_measurement_id に Ryo が GA4 で発行した測定ID（G- で始まる文字列）を入れると、build_site.py の再生成時に GA4 タグが自動で index.html に入ります。空の間はタグを一切出しません。IDはここに1行書くだけで有効化できます。",
+  "ga4_measurement_id": ""
+}

@@ -5,9 +5,12 @@
 - 正本データ: お金ノート(jia-ji-bo) app.db の sales_items / fukubukuro_items を読み取り専用で読む
 - 出力: index.html（データ埋め込み単一ファイル）, robots.txt, sitemap.xml
 - 更新履歴は history.json（追記専用）を読み込んで表示する
+- Pages版の追加要素（GA4）は pages_extras.json で制御する（測定IDが空の間はタグを出さない）
+- Search Console の所有権確認ファイル（google*.html）には触らない（消さない・上書きしない）
 再生成: python3 build_site.py
 """
 import json
+import re
 import sqlite3
 import datetime
 import os
@@ -143,6 +146,51 @@ def is_adult(text):
     return any(kw in text for kw in ADULT_KEYWORDS)
 
 
+# ---------------------------------------------------------------------------
+# Pages版の追加要素（GA4）: pages_extras.json の設定で制御する。
+# - ga4_measurement_id が空の間は、タグを一切出さない。
+# - IDを設定すれば、再生成のたびに </head> 直前へ自動で入る（設定に1行書くだけ）。
+# - 注入はマーカー判定つきで冪等（二重注入しない）。
+# ---------------------------------------------------------------------------
+
+PAGES_EXTRAS_PATH = os.path.join(HERE, "pages_extras.json")
+GA4_MARKER = "pages-extra-ga4"
+
+
+def load_pages_extras():
+    if os.path.exists(PAGES_EXTRAS_PATH):
+        with open(PAGES_EXTRAS_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def apply_pages_extras(page):
+    extras = load_pages_extras()
+    ga4_id = str(extras.get("ga4_measurement_id") or "").strip()
+    if not ga4_id:
+        print("pages_extras: ga4_measurement_id が未設定のため GA4 タグは出しません")
+        return page
+    if not re.fullmatch(r"G-[A-Za-z0-9]+", ga4_id):
+        print("pages_extras: ga4_measurement_id の形式が不正なため GA4 は無効です:", ga4_id)
+        return page
+    if GA4_MARKER in page:
+        print("pages_extras: GA4 は既に含まれています（冪等）")
+        return page
+    snippet = (
+        "<!-- " + GA4_MARKER + ": Google tag (gtag.js), injected by build_site.py -->\n"
+        '<script async src="https://www.googletagmanager.com/gtag/js?id=' + ga4_id + '"></script>\n'
+        "<script>\n"
+        "window.dataLayer = window.dataLayer || [];\n"
+        "function gtag(){dataLayer.push(arguments);}\n"
+        "gtag('js', new Date());\n"
+        "gtag('config', '" + ga4_id + "');\n"
+        "</script>\n"
+    )
+    page = page.replace("</head>", snippet + "</head>", 1)
+    print("pages_extras: GA4 タグを注入しました (id:", ga4_id + ")")
+    return page
+
+
 def main():
     con = sqlite3.connect("file:" + DB_PATH + "?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
@@ -233,6 +281,7 @@ def main():
     page = page.replace("__VERSION__", VERSION)
     page = page.replace("__COUNT_SALE__", str(len(sales)))
     page = page.replace("__COUNT_FUKU__", str(len(fuku)))
+    page = apply_pages_extras(page)
     with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -245,6 +294,12 @@ def main():
 
     print("sales=%d fuku=%d history=%d" % (len(sales), len(fuku), len(history)))
     print("index.html bytes:", os.path.getsize(os.path.join(HERE, "index.html")))
+
+    # Search Console の所有権確認ファイル（google*.html）は消さない・触らない。
+    # このスクリプトが書き出すのは index.html / robots.txt / sitemap.xml の3つだけ。
+    for name in sorted(os.listdir(HERE)):
+        if name.startswith("google") and name.endswith(".html"):
+            print("search-console: 確認ファイルを保持しています:", name)
 
 
 TEMPLATE = r"""<!DOCTYPE html>

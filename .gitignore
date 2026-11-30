@@ -1,0 +1,5 @@
+# Search Console の所有権確認ファイル（google*.html）は必ず保持する。
+# build_site.py もこのファイルには触らない。再生成・push で消してはいけない。
+!google*.html
+
+__pycache__/

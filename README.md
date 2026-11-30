@@ -18,6 +18,11 @@ python3 build_site.py
 
 `build_site.py` が正本データを読み取り、`index.html` / `robots.txt` / `sitemap.xml` を生成します。更新履歴は `history.json` に追記する形で残します（過去の履歴は消しません。訂正時は「訂正：」と明記します）。
 
+## Search Console / GA4 の受け入れ準備
+
+- Search Console の所有権確認ファイル（`google*.html`）はリポジトリ直下に置き、再生成でも消しません。登録の手順は `SEARCH_CONSOLE_GUIDE.md` を参照。
+- GA4 は `pages_extras.json` の `ga4_measurement_id` に測定IDを入れると、再生成時に自動でタグが入ります（空の間はタグを出しません）。
+
 ## 注意
 
 このサイトは非公式の個人まとめです。最新の正確な情報は、各項目に記載の公式ページでご確認ください。
