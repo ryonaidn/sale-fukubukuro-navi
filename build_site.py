@@ -18,7 +18,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = "/home/hatch/workspace/ts-spaces/jia-ji-bo/app.db"
 SITE_URL = "https://ryonaidn.github.io/sale-fukubukuro-navi/"
-VERSION = "v1.3"
+VERSION = "v1.4"
 
 # 分類リマップ（生成側のみ。正本DBには触らない）
 # 「関西・大阪」は地域限定の分類なので廃止し、全国チェーンも関西ローカルも「実店舗チェーン」へ統合（2026-11-30 Ryo指示）
@@ -364,6 +364,36 @@ section.history h2{font-size:1rem;margin:0 0 8px}
 section.history li{font-size:.84rem;margin:4px 0}
 footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:var(--muted)}
 .top-btn{display:inline-block;margin-top:14px;padding:9px 16px;background:#fff;border:1.5px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.85rem}
+.cal-sec{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin:16px 0 4px;box-shadow:0 1px 3px rgba(180,120,40,.08)}
+.cal-sec h2{font-size:1rem;margin:0 0 8px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+.cal-title{font-weight:800;font-size:1.02rem}
+.cal-navbtn{padding:6px 12px;font-size:.82rem;font-weight:700;border:1.5px solid var(--orange);background:#fff;color:var(--orange);border-radius:999px;cursor:pointer}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:.74rem;color:var(--muted);font-weight:700;padding:2px 0}
+.cal-wd.sun{color:var(--red)}
+.cal-wd.sat{color:var(--blue)}
+.cal-cell{background:#fff;border:1.5px solid var(--line);border-radius:9px;min-height:54px;padding:3px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;font-family:inherit;color:var(--ink)}
+.cal-cell.other{opacity:.35}
+.cal-cell.today{border-color:var(--orange);box-shadow:inset 0 0 0 1.5px var(--orange)}
+.cal-cell.sel{background:#fff1de;border-color:var(--red)}
+.cal-dnum{font-size:.82rem;font-weight:700}
+.cal-badge{font-size:.6rem;font-weight:700;color:#fff;border-radius:999px;padding:0 5px;line-height:1.55;white-space:nowrap;align-self:flex-start}
+.cal-badge.start{background:var(--green)}
+.cal-badge.end{background:var(--red)}
+.cal-day{margin-top:10px;border-top:1.5px dashed var(--line);padding-top:10px}
+.cal-day-title{font-size:.95rem;margin:0 0 6px}
+.cal-hint{font-size:.84rem;color:var(--muted);margin:4px 0}
+.cal-row{border:1.5px solid var(--line);border-radius:11px;padding:9px 11px;margin:8px 0;background:#fff}
+.cal-row-name{font-size:.92rem;margin:3px 0 0}
+.cal-row-name .shop{font-weight:700;color:var(--red)}
+.cal-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+.cal-role{font-size:.74rem;font-weight:800}
+.cal-role.start{color:var(--green)}
+.cal-role.end{color:var(--red)}
+.cal-btn{font-size:.76rem;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;font-family:inherit}
+.cal-btn.gcal{border-color:#bcd2f7;color:var(--blue)}
+.card.flash{outline:3px solid var(--gold);outline-offset:2px}
 @media (min-width:700px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
 </style>
 </head>
@@ -402,6 +432,17 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 </select>
 <label><input type="checkbox" id="hideEnded" checked> 終了・完売を隠す</label>
 </div>
+
+<section class="cal-sec">
+<h2>🗓 カレンダー（開始・締切）</h2>
+<div class="cal-head">
+<button type="button" id="calPrev" class="cal-navbtn">◀ 前月</button>
+<div class="cal-title" id="calTitle"></div>
+<button type="button" id="calNext" class="cal-navbtn">次月 ▶</button>
+</div>
+<div id="calGrid"></div>
+<div class="cal-day" id="calDay"></div>
+</section>
 
 <div id="list"></div>
 <div id="noresult" class="empty" style="display:none">条件に合う項目がありませんでした。</div>
@@ -488,12 +529,15 @@ const period = it.type === 'sale'
 const detail = it.type === 'sale'? (it.contents || ''): ((it.method? '' + it.method + '\n': '') + (it.contents || ''));
 const link = it.sourceUrl? '<div class="links">🔗 <a href="' + esc(it.sourceUrl) + '" target="_blank" rel="noopener">公式・出典ページを見る</a></div><div class="source">出典：' + esc(it.sourceName || it.sourceUrl) + '</div>': '';
 const lastYear = it.lastYear? '<div class="source">昨年の様子：' + esc(it.lastYear) + '</div>': '';
-return '<article class="card"><div class="badges">' + badges + '</div>' +
+let calBtns = '';
+if(isISODate(it.start)) calBtns += calBtnRow(it, 'start');
+if(isISODate(it.end)) calBtns += calBtnRow(it, 'end');
+return '<article class="card" id="card-' + it._id + '"><div class="badges">' + badges + '</div>' +
 '<h3><span class="shop">' + esc(it.shop) + '</span> ' + esc(it.name) + '</h3>' +
 priceLine +
 (period? '<div class="meta">🗓 ' + esc(period) + '</div>': '') +
 (detail? '<p class="body">' + esc(detail) + '</p>': '') +
-link + lastYear + '</article>';
+link + lastYear + calBtns + '</article>';
 }
 function render(){
 buildChips();
@@ -536,6 +580,155 @@ render();
 document.getElementById('q').addEventListener('input', render);
 document.getElementById('sort').addEventListener('change', render);
 document.getElementById('hideEnded').addEventListener('change', render);
+// ---- カレンダー機能（開始・締切の月表示／外部カレンダー連携） ----
+const NAVI_URL = '__SITE_URL__';
+const NL = String.fromCharCode(10);
+const CR = String.fromCharCode(13);
+const BS = String.fromCharCode(92);
+DATA.sales.forEach((it, i) => { it._id = 's' + i; });
+DATA.fuku.forEach((it, i) => { it._id = 'f' + i; });
+const ITEM_BY_ID = {};
+DATA.sales.concat(DATA.fuku).forEach(it => { ITEM_BY_ID[it._id] = it; });
+function isISODate(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+function dateKey(y, m, d){ return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+function nextDayStr(s){ const d = dparse(s); d.setDate(d.getDate() + 1); return dateKey(d.getFullYear(), d.getMonth(), d.getDate()); }
+function compactDate(s){ return s.split('-').join(''); }
+function calTitleOf(it, role){ return (role === 'end' ? '【締切】' : '【開始】') + it.shop + ' ' + it.name; }
+function calDescOf(it, role){
+return (it.type === 'fuku' ? '福袋2027' : 'セール・キャンペーン') + '／' + it.genre +
+(role === 'end' ? NL + '締切日です。' : NL + '開始日です。') + NL + 'セール＆福袋ナビ：' + NAVI_URL;
+}
+function gcalUrl(it, role){
+const date = role === 'end' ? it.end : it.start;
+return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(calTitleOf(it, role)) +
+'&dates=' + compactDate(date) + '/' + compactDate(nextDayStr(date)) +
+'&details=' + encodeURIComponent(calDescOf(it, role));
+}
+function icsEscape(s){
+return (s || '').split(BS).join(BS + BS).split(';').join(BS + ';').split(',').join(BS + ',').split(CR + NL).join(BS + 'n').split(NL).join(BS + 'n').split(CR).join(BS + 'n');
+}
+function icsStamp(){
+const d = new Date(); const p = n => String(n).padStart(2, '0');
+return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+}
+function buildIcs(events){
+const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//sale-fukubukuro-navi//JP', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+events.forEach(ev => {
+const it = ev.it, role = ev.role;
+const date = role === 'end' ? it.end : it.start;
+lines.push('BEGIN:VEVENT');
+lines.push('UID:' + it._id + '-' + role + '-' + compactDate(date) + '@sale-fukubukuro-navi');
+lines.push('DTSTAMP:' + icsStamp());
+lines.push('DTSTART;VALUE=DATE:' + compactDate(date));
+lines.push('DTEND;VALUE=DATE:' + compactDate(nextDayStr(date)));
+lines.push('SUMMARY:' + icsEscape(calTitleOf(it, role)));
+lines.push('DESCRIPTION:' + icsEscape(calDescOf(it, role)));
+lines.push('END:VEVENT');
+});
+lines.push('END:VCALENDAR');
+return lines.join(CR + NL);
+}
+function downloadIcs(events, fname){
+const blob = new Blob([buildIcs(events)], {type: 'text/calendar;charset=utf-8'});
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url; a.download = fname;
+document.body.appendChild(a); a.click();
+setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+function calBtnRow(it, role){
+const date = role === 'end' ? it.end : it.start;
+const d = dparse(date);
+const label = (role === 'end' ? '締切 ' : '開始 ') + (d.getMonth() + 1) + '/' + d.getDate();
+return '<div class="cal-actions"><span class="cal-role ' + role + '">' + label + '</span>' +
+'<a class="cal-btn gcal" target="_blank" rel="noopener" href="' + esc(gcalUrl(it, role)) + '">📅 Googleカレンダーに追加</a>' +
+'<button type="button" class="cal-btn" data-ics="' + it._id + '" data-role="' + role + '">⬇ .icsで保存</button></div>';
+}
+document.addEventListener('click', e => {
+const b = e.target.closest ? e.target.closest('[data-ics]') : null;
+if(!b) return;
+const it = ITEM_BY_ID[b.dataset.ics];
+if(it) downloadIcs([{it: it, role: b.dataset.role}], 'sale-navi-' + b.dataset.ics + '-' + b.dataset.role + '.ics');
+});
+const calEvents = {};
+DATA.sales.concat(DATA.fuku).forEach(it => {
+if(isISODate(it.start)){ (calEvents[it.start] = calEvents[it.start] || []).push({it: it, role: 'start'}); }
+if(isISODate(it.end)){ (calEvents[it.end] = calEvents[it.end] || []).push({it: it, role: 'end'}); }
+});
+let calY = 2026, calM = 11;
+let calSel = null;
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+function renderCalendar(){
+document.getElementById('calTitle').textContent = calY + '年' + (calM + 1) + '月';
+const startDay = new Date(calY, calM, 1).getDay();
+const lastDate = new Date(calY, calM + 1, 0).getDate();
+const prevLast = new Date(calY, calM, 0).getDate();
+const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+let html = '<div class="cal-grid">';
+WD.forEach((w, i) => { html += '<div class="cal-wd' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; });
+const totalCells = Math.ceil((startDay + lastDate) / 7) * 7;
+for(let i = 0; i < totalCells; i++){
+const dayNum = i - startDay + 1;
+let dObj, other = false;
+if(dayNum < 1){ dObj = new Date(calY, calM - 1, prevLast + dayNum); other = true; }
+else if(dayNum > lastDate){ dObj = new Date(calY, calM + 1, dayNum - lastDate); other = true; }
+else dObj = new Date(calY, calM, dayNum);
+const key = dateKey(dObj.getFullYear(), dObj.getMonth(), dObj.getDate());
+const evs = calEvents[key] || [];
+const ns = evs.filter(e => e.role === 'start').length;
+const ne = evs.filter(e => e.role === 'end').length;
+let badges = '';
+if(ns) badges += '<span class="cal-badge start">開始' + ns + '</span>';
+if(ne) badges += '<span class="cal-badge end">締切' + ne + '</span>';
+html += '<button type="button" class="cal-cell' + (other ? ' other' : '') + (key === todayKey ? ' today' : '') + (calSel === key ? ' sel' : '') + '" data-date="' + key + '"><span class="cal-dnum">' + dObj.getDate() + '</span>' + badges + '</button>';
+}
+html += '</div>';
+document.getElementById('calGrid').innerHTML = html;
+document.getElementById('calGrid').querySelectorAll('.cal-cell').forEach(b => b.onclick = () => { calSel = b.dataset.date; renderCalendar(); renderCalDay(); });
+}
+function renderCalDay(){
+const box = document.getElementById('calDay');
+if(!calSel){ box.innerHTML = '<p class="cal-hint">日付をタップすると、その日に開始・締切になる項目の一覧がここに表示されます。</p>'; return; }
+const evs = calEvents[calSel] || [];
+const d = dparse(calSel);
+const head = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+if(!evs.length){ box.innerHTML = '<h3 class="cal-day-title">' + head + '</h3><p class="cal-hint">この日に開始・締切の項目はありません。</p>'; return; }
+const byItem = {};
+evs.forEach(e => { const g = byItem[e.it._id] || (byItem[e.it._id] = {it: e.it, roles: []}); if(!g.roles.includes(e.role)) g.roles.push(e.role); });
+const groups = Object.values(byItem);
+groups.sort((a, b) => (a.roles.includes('end') ? 0 : 1) - (b.roles.includes('end') ? 0 : 1));
+let html = '<h3 class="cal-day-title">' + head + ' の開始・締切（' + groups.length + '件）</h3>';
+html += '<div class="cal-actions"><button type="button" class="cal-btn" id="calDayIcs">⬇ この日の全項目を .ics で保存（Appleカレンダー等）</button></div>';
+groups.forEach(g => {
+const it = g.it;
+let badges = '';
+if(g.roles.includes('end')) badges += '<span class="badge soon">締切</span>';
+if(g.roles.includes('start')) badges += '<span class="badge open">開始</span>';
+badges += '<span class="badge">' + (it.type === 'fuku' ? '🎁 福袋' : '🏷️ セール') + '</span>';
+badges += '<span class="badge genre">' + esc(it.genre) + '</span>';
+let btns = '<div class="cal-actions"><button type="button" class="cal-btn" data-goto="' + it._id + '">カードを見る</button></div>';
+if(g.roles.includes('start')) btns += calBtnRow(it, 'start');
+if(g.roles.includes('end')) btns += calBtnRow(it, 'end');
+html += '<div class="cal-row"><div class="badges">' + badges + '</div><div class="cal-row-name"><span class="shop">' + esc(it.shop) + '</span> ' + esc(it.name) + '</div>' + btns + '</div>';
+});
+box.innerHTML = html;
+box.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { const it = ITEM_BY_ID[b.dataset.goto]; if(it) gotoCard(it); });
+const bulk = document.getElementById('calDayIcs');
+if(bulk) bulk.onclick = () => downloadIcs(evs, 'sale-navi-' + calSel + '.ics');
+}
+function gotoCard(it){
+tab = 'all'; genre = ''; season = ''; region = '';
+document.getElementById('q').value = '';
+document.getElementById('hideEnded').checked = false;
+document.getElementById('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.tab === 'all'));
+render();
+const el = document.getElementById('card-' + it._id);
+if(el){ el.scrollIntoView({behavior: 'smooth', block: 'start'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); }
+}
+document.getElementById('calPrev').onclick = () => { calM--; if(calM < 0){ calM = 11; calY--; } renderCalendar(); };
+document.getElementById('calNext').onclick = () => { calM++; if(calM > 11){ calM = 0; calY++; } renderCalendar(); };
+renderCalendar();
+renderCalDay();
 document.getElementById('historyList').innerHTML = (DATA.history || []).map(h => '<li>' + esc(h.date) + ' ― ' + esc(h.text) + '</li>').join('');
 render();
 </script>
