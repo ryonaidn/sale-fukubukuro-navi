@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ryonaidn.github.io/sale-fukubukuro-navi/sitemap.xml
