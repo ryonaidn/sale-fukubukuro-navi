@@ -15,7 +15,13 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = "/home/hatch/workspace/ts-spaces/jia-ji-bo/app.db"
 SITE_URL = "https://ryonaidn.github.io/sale-fukubukuro-navi/"
-VERSION = "v1.0"
+VERSION = "v1.1"
+
+# 分類リマップ（生成側のみ。正本DBには触らない）
+# 「関西・大阪」は地域限定の分類なので廃止し、全国チェーンも関西ローカルも「実店舗チェーン」へ統合（2026-11-30 Ryo指示）
+CATEGORY_REMAP = {
+    "関西・大阪": "実店舗チェーン",
+}
 
 # アダルト系の混入を防ぐ除外キーワード（Ryoルール：アダルト系福袋は専用チャット内のみ）
 ADULT_KEYWORDS = ["アダルト", "成人向け", "18禁", "R-18"]
@@ -66,7 +72,7 @@ def main():
             "type": "sale",
             "name": r["name"],
             "shop": r["store"],
-            "genre": r["category"],
+            "genre": CATEGORY_REMAP.get(r["category"], r["category"]),
             "channel": r["channel"],
             "start": r["start_date"],
             "end": r["end_date"],
