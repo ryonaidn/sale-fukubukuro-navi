@@ -18,7 +18,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = "/home/hatch/workspace/ts-spaces/jia-ji-bo/app.db"
 SITE_URL = "https://ryonaidn.github.io/sale-fukubukuro-navi/"
-VERSION = "v1.2"
+VERSION = "v1.3"
 
 # 分類リマップ（生成側のみ。正本DBには触らない）
 # 「関西・大阪」は地域限定の分類なので廃止し、全国チェーンも関西ローカルも「実店舗チェーン」へ統合（2026-11-30 Ryo指示）
