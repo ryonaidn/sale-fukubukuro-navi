@@ -15,12 +15,96 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = "/home/hatch/workspace/ts-spaces/jia-ji-bo/app.db"
 SITE_URL = "https://ryonaidn.github.io/sale-fukubukuro-navi/"
-VERSION = "v1.1"
+VERSION = "v1.2"
 
 # 分類リマップ（生成側のみ。正本DBには触らない）
 # 「関西・大阪」は地域限定の分類なので廃止し、全国チェーンも関西ローカルも「実店舗チェーン」へ統合（2026-11-30 Ryo指示）
 CATEGORY_REMAP = {
     "関西・大阪": "実店舗チェーン",
+}
+
+# 地域タグ（生成側マッピングのみ。正本DBには触らない。2026-11-30 Ryo指示でジャンルとは別軸として追加）
+# キーは正本DBの store（セール）／brand（福袋）の表記そのまま。載っていないものは「全国」。
+# 全国チェーン・全国ECは「全国」。所在地・展開地域が特定できる地域特化の店だけ地域名を付ける（推測で付けない）。
+REGIONS = ["全国", "北海道", "東北", "関東", "中部", "関西", "中国", "四国", "九州・沖縄"]
+
+REGION_SALES = {
+    "あべのハルカス近鉄本店": "関西",
+    "イズミヤ／デイリーカナート／阪急オアシス": "関西",
+    "スーパー玉出（大阪）": "関西",
+    "ライフ（近畿店舗）": "関西",
+    "万代（大阪・奈良・京都）": "関西",
+    "京阪百貨店（守口・ひらかた等）": "関西",
+    "大阪タカシマヤ（高島屋大阪店）": "関西",
+    "阪急うめだ本店": "関西",
+    "阪神梅田本店": "関西",
+    "大丸心斎橋店・大丸梅田店ほか": "関西",
+}
+
+REGION_FUKU = {
+    # 北海道
+    "ロイズ（ROYCE'）": "北海道",
+    "六花亭": "北海道",
+    "柳月": "北海道",
+    "石屋製菓（ISHIYA）": "北海道",
+    "丸井今井・札幌三越": "北海道",
+    "セイコーマート": "北海道",
+    # 東北
+    "ずんだ茶寮（菓匠三全）": "東北",
+    # 関東
+    "千疋屋総本店": "関東",
+    "新宿高野": "関東",
+    "松屋銀座": "関東",
+    "松屋オンラインストア（松屋銀座）": "関東",
+    "ルミネオンライン（アイルミネ）": "関東",
+    "鴨川シーワールド": "関東",
+    "浦和レッズ": "関東",
+    "伊東屋": "関東",
+    "東急百貨店": "関東",
+    "東急百貨店ネットショッピング": "関東",
+    "東武百貨店": "関東",
+    "東武百貨店オンラインショッピング": "関東",
+    "小田急百貨店": "関東",
+    "小田急百貨店オンラインショッピング": "関東",
+    "小田急百貨店（イッタラ）": "関東",
+    "京王百貨店ネットショッピング": "関東",
+    "ファンケル（高島屋日本橋・店頭予約）": "関東",
+    # 中部
+    "スガキヤ": "中部",
+    "大和オンライン（香林坊大和・富山大和）": "中部",
+    # 関西
+    "なんばパークス": "関西",
+    "グランフロント大阪": "関西",
+    "ルクア大阪": "関西",
+    "ららぽーと（門真・堺・EXPOCITY・和泉）": "関西",
+    "コストコ（和泉・門真）": "関西",
+    "関西スーパー": "関西",
+    "コープこうべ／コープ": "関西",
+    "阪急百貨店": "関西",
+    "阪神百貨店": "関西",
+    "阪急阪神百貨店": "関西",
+    "京阪百貨店": "関西",
+    "近鉄百貨店": "関西",
+    "高島屋（大阪店・泉北店）": "関西",
+    "大丸（心斎橋・梅田）／大丸松坂屋": "関西",
+    "イズミヤ・阪急オアシス": "関西",
+    "万代": "関西",
+    "ひごペットフレンドリー": "関西",
+    "オリックス・バファローズ": "関西",
+    "阪神タイガース": "関西",
+    "よーじや": "関西",
+    "祇園辻利": "関西",
+    "神戸風月堂": "関西",
+    "ダイコクドラッグ": "関西",
+    # 中国
+    "天満屋ネットショップ": "中国",
+    "福屋オンラインストア": "中国",
+    # 九州・沖縄
+    "サンエー（沖縄）": "九州・沖縄",
+    "オリオンビール": "九州・沖縄",
+    "味の明太子ふくや": "九州・沖縄",
+    "石村萬盛堂": "九州・沖縄",
+    "鶴屋百貨店オンライン（熊本）": "九州・沖縄",
 }
 
 # アダルト系の混入を防ぐ除外キーワード（Ryoルール：アダルト系福袋は専用チャット内のみ）
@@ -73,6 +157,7 @@ def main():
             "name": r["name"],
             "shop": r["store"],
             "genre": CATEGORY_REMAP.get(r["category"], r["category"]),
+            "region": REGION_SALES.get(r["store"], "全国"),
             "channel": r["channel"],
             "start": r["start_date"],
             "end": r["end_date"],
@@ -99,6 +184,7 @@ def main():
             "name": r["name"],
             "shop": r["brand"],
             "genre": r["genre"],
+            "region": REGION_FUKU.get(r["brand"], "全国"),
             "price": r["price_yen"],
             "priceNote": r["price_note"] or "",
             "value": r["value_yen"],
@@ -114,6 +200,19 @@ def main():
             "seasons": seasons,
         })
     con.close()
+
+    # 生成側の追加データ（地域特化の店など。正本DBには入れない）
+    extra_path = os.path.join(HERE, "extra_items.json")
+    if os.path.exists(extra_path):
+        with open(extra_path, encoding="utf-8") as f:
+            for ex in json.load(f):
+                text = " ".join(str(ex.get(k) or "") for k in ("name", "shop", "contents", "periodNote", "officialNote"))
+                if is_adult(text):
+                    continue
+                ex = dict(ex)
+                ex.setdefault("type", "sale")
+                ex["seasons"] = season_tags(text)
+                sales.append(ex)
 
     history_path = os.path.join(HERE, "history.json")
     history = []
@@ -154,7 +253,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>セール＆福袋ナビ｜全国のセール・キャンペーンと福袋2027を横断検索</title>
-<meta name="description" content="Yahoo!ショッピング・楽天市場・Amazonや各企業のセール/キャンペーンと、福袋2027をまとめた非公式のまとめサイト。ジャンル別・季節イベント別に分類し、全件横断検索できます。締切が近い順に並び替え可能。">
+<meta name="description" content="Yahoo!ショッピング・楽天市場・Amazonや各企業のセール/キャンペーンと、福袋2027をまとめた非公式のまとめサイト。ジャンル別・季節イベント別・地域別に分類し、全件横断検索できます。締切が近い順に並び替え可能。">
 <meta property="og:title" content="セール＆福袋ナビ">
 <meta property="og:description" content="全国のセール・キャンペーンと福袋2027を横断検索できるまとめサイト（非公式）">
 <meta property="og:type" content="website">
@@ -184,6 +283,7 @@ header p{margin:6px 0 0;font-size:.86rem;opacity:.95}
 .chips button{padding:6px 11px;font-size:.82rem;border:1.5px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;color:var(--ink)}
 .chips button.active{background:var(--red);border-color:var(--red);color:#fff}
 .chips.season button.active{background:var(--blue);border-color:var(--blue)}
+.chips.region button.active{background:var(--green);border-color:var(--green)}
 .sortrow{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:.85rem}
 .sortrow select{padding:7px 9px;border:1.5px solid var(--line);border-radius:9px;background:#fff;font-size:.85rem}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(180,120,40,.08)}
@@ -196,6 +296,7 @@ header p{margin:6px 0 0;font-size:.86rem;opacity:.95}
 .badge{font-size:.72rem;font-weight:700;padding:2.5px 8px;border-radius:999px;color:#fff;background:var(--gray)}
 .badge.genre{background:#fff;color:var(--muted);border:1.2px solid var(--line);font-weight:600}
 .badge.season{background:#eaf2fd;color:var(--blue);border:1.2px solid #c4dbfa;font-weight:600}
+.badge.region{background:#e6f4ec;color:var(--green);border:1.2px solid #bfe6cf;font-weight:700}
 .badge.open{background:var(--green)}.badge.soon{background:var(--red)}
 .badge.wait{background:var(--gold);color:#5c3d00}.badge.end{background:var(--gray)}
 .badge.lottery{background:#8b46c7}
@@ -215,7 +316,7 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 <header>
 <div class="wrap" style="padding-bottom:0">
 <h1><span class="bag">🛍️</span> セール＆福袋ナビ</h1>
-<p>全国のセール・キャンペーン（Yahoo!ショッピング／楽天市場／Amazon／各企業）と福袋2027をまとめた非公式サイトです。ジャンル別・季節イベント別に探せて、全件を横断検索できます。</p>
+<p>全国のセール・キャンペーン（Yahoo!ショッピング／楽天市場／Amazon／各企業）と福袋2027をまとめた非公式サイトです。ジャンル別・季節イベント別・地域別に探せて、全件を横断検索できます。</p>
 </div>
 </header>
 <div class="wrap">
@@ -234,6 +335,8 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 <div class="chips" id="genreChips"></div>
 <div class="filterlabel">季節・イベント</div>
 <div class="chips season" id="seasonChips"></div>
+<div class="filterlabel">地域</div>
+<div class="chips region" id="regionChips"></div>
 
 <div class="sortrow">
 <label for="sort">並び替え</label>
@@ -263,7 +366,7 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 <script>
 const DATA = __DATA_JSON__;
 const today = new Date(); today.setHours(0,0,0,0);
-let tab = 'sale', genre = '', season = '';
+let tab = 'sale', genre = '', season = '', region = '';
 
 function dparse(s){ if(!s) return null; const p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]);}
 function daysLeft(it){
@@ -306,6 +409,13 @@ const sc = document.getElementById('seasonChips');
 sc.innerHTML = '<button data-s="" class="' + (season===''?'active':'') + '">すべて</button>' +
 seasons.map(s => '<button data-s="' + esc(s) + '" class="' + (season===s?'active':'') + '">' + esc(s) + '</button>').join('');
 sc.querySelectorAll('button').forEach(b => b.onclick = () => { season = b.dataset.s; render();});
+const regionOrder = ['全国','北海道','東北','関東','中部','関西','中国','四国','九州・沖縄'];
+const regions = [...new Set(items.map(i => i.region || '全国'))];
+regions.sort((a,b) => regionOrder.indexOf(a) - regionOrder.indexOf(b));
+const rc = document.getElementById('regionChips');
+rc.innerHTML = '<button data-r="" class="' + (region===''?'active':'') + '">すべて</button>' +
+regions.map(r => '<button data-r="' + esc(r) + '" class="' + (region===r?'active':'') + '">' + esc(r) + '</button>').join('');
+rc.querySelectorAll('button').forEach(b => b.onclick = () => { region = b.dataset.r; render();});
 }
 function card(it){
 const st = statusOf(it), dl = daysLeft(it);
@@ -313,6 +423,7 @@ let badges = '<span class="badge ' + st.cls + '">' + st.label + '</span>';
 if(dl!== null && dl >= 0 && st.cls!== 'end') badges += '<span class="badge soon">あと' + dl + '日</span>';
 if(isLottery(it)) badges += '<span class="badge lottery">抽選あり</span>';
 badges += '<span class="badge genre">' + esc(it.genre) + '</span>';
+if(it.region && it.region!== '全国') badges += '<span class="badge region">📍' + esc(it.region) + '</span>';
 (it.seasons || []).forEach(s => { badges += '<span class="badge season">' + esc(s) + '</span>';});
 let priceLine = '';
 if(it.type === 'fuku' && it.price) priceLine = '<div class="price">' + yen(it.price) + (it.value? ' <span style="font-size:.8rem;color:var(--muted)">（中身目安 ' + yen(it.value) + '）</span>': '') + '</div>';
@@ -336,10 +447,11 @@ const sort = document.getElementById('sort').value;
 const hideEnded = document.getElementById('hideEnded').checked;
 let items = allItems().filter(it => {
 if(genre && it.genre!== genre) return false;
+if(region && (it.region || '全国')!== region) return false;
 if(season &&!(it.seasons || []).includes(season)) return false;
 if(hideEnded){ const st = statusOf(it); if(st.label === '終了' || st.label === '完売') return false;}
 if(q){
-const hay = (it.name + ' ' + it.shop + ' ' + it.genre + ' ' + (it.contents || '') + ' ' + (it.method || '') + ' ' + (it.seasons || []).join(' ')).toLowerCase();
+const hay = (it.name + ' ' + it.shop + ' ' + it.genre + ' ' + (it.region || '') + ' ' + (it.contents || '') + ' ' + (it.method || '') + ' ' + (it.seasons || []).join(' ')).toLowerCase();
 if(!hay.includes(q)) return false;
 }
 return true;
@@ -361,7 +473,7 @@ document.getElementById('count').textContent = '全' + allItems().length + '件�
 }
 document.getElementById('tabs').querySelectorAll('button').forEach(b => {
 b.onclick = () => {
-tab = b.dataset.tab; genre = ''; season = '';
+tab = b.dataset.tab; genre = ''; season = ''; region = '';
 document.getElementById('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
 render();
 };
