@@ -22,6 +22,8 @@ python3 build_site.py
 
 - Search Console の所有権確認ファイル（`google*.html`）はリポジトリ直下に置き、再生成でも消しません。登録の手順は `SEARCH_CONSOLE_GUIDE.md` を参照。
 - GA4 は `pages_extras.json` の `ga4_measurement_id` に測定IDを入れると、再生成時に自動でタグが入ります（空の間はタグを出しません）。
+- ジャンルのイラストは `images/` フォルダに置き、`build_site.py` のテンプレート（GENRE_IMG）から参照します。再生成でも消えません。出典はいらすとや（19点以内に抑制）＋自作SVG 2点です。
+- 楽天アフィリエイト広告は `pages_extras.json` の `rakuten_ad.url`（Ryo本人のリンク、出典は `~/workspace/fukugyou/rakuten-afi/links.md`）を設定すると、PR表記つき広告枠がトップと下部に出ます（空の間は枠を出しません）。
 
 ## 注意
 
