@@ -18,7 +18,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = "/home/hatch/workspace/ts-spaces/jia-ji-bo/app.db"
 SITE_URL = "https://ryonaidn.github.io/sale-fukubukuro-navi/"
-VERSION = "v1.5"
+VERSION = "v1.6"
 
 # 分類リマップ（生成側のみ。正本DBには触らない）
 # 「関西・大阪」は地域限定の分類なので廃止し、全国チェーンも関西ローカルも「実店舗チェーン」へ統合（2026-11-30 Ryo指示）
@@ -191,6 +191,47 @@ def apply_pages_extras(page):
     return page
 
 
+# ---------------------------------------------------------------------------
+# 楽天アフィリエイト広告: pages_extras.json の rakuten_ad で制御する。
+# - rakuten_ad.url が Ryo 本人のアフィリエイトリンク（hb.afl.rakuten.co.jp 等）の
+#   ときだけ広告枠を出す。未設定なら枠は一切出さない（推測のIDは入れない）。
+# - 広告には「PR｜広告」表記と rel="sponsored" を付ける（ステマ規制対応）。
+# - 置き場所はテンプレート側のマーカー <!-- rakuten-ad-top --> / <!-- rakuten-ad-bottom -->。
+# ---------------------------------------------------------------------------
+
+RAKUTEN_AD_MARKERS = ("<!-- rakuten-ad-top -->", "<!-- rakuten-ad-bottom -->")
+
+
+def apply_rakuten_ads(page):
+    extras = load_pages_extras()
+    ad = extras.get("rakuten_ad") or {}
+    url = str(ad.get("url") or "").strip()
+    text = str(ad.get("text") or "").strip() or "楽天市場でセール・福袋をチェック"
+    valid = url.startswith("https://") and ("hb.afl.rakuten.co.jp" in url or "a.r10.to" in url)
+    if not valid:
+        if url:
+            print("pages_extras: rakuten_ad.url が楽天アフィリエイトリンク形式でないため広告は出しません")
+        else:
+            print("pages_extras: rakuten_ad.url が未設定のため広告枠は出しません（枠の仕組みのみ用意）")
+        for m in RAKUTEN_AD_MARKERS:
+            page = page.replace(m, "")
+        return page
+
+    def esc_attr(s):
+        return s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+
+    box = (
+        '<aside class="adbox"><span class="adtag">PR｜広告</span>'
+        '<a href="' + esc_attr(url) + '" target="_blank" rel="sponsored noopener">🛒 '
+        + esc_attr(text) + "</a>"
+        '<p class="adnote">※楽天市場へのアフィリエイトリンクです。リンク先の価格・在庫は楽天市場でご確認ください。</p></aside>'
+    )
+    for m in RAKUTEN_AD_MARKERS:
+        page = page.replace(m, box)
+    print("pages_extras: 楽天アフィリエイト広告を注入しました")
+    return page
+
+
 def main():
     con = sqlite3.connect("file:" + DB_PATH + "?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
@@ -282,6 +323,7 @@ def main():
     page = page.replace("__COUNT_SALE__", str(len(sales)))
     page = page.replace("__COUNT_FUKU__", str(len(fuku)))
     page = apply_pages_extras(page)
+    page = apply_rakuten_ads(page)
     with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -404,14 +446,36 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 .cal-row-name .shop{font-size:1rem}
 .cal-row-name .iname{display:block;font-size:.82rem;color:var(--muted);font-weight:400;margin-top:1px}
 .card.flash{outline:3px solid var(--gold);outline-offset:2px}
+.hero{display:flex;gap:16px;align-items:center}
+.hero .herotext{flex:1;min-width:0}
+.hero img.heroimg{width:108px;height:auto;flex:none}
+.seasonbar{text-align:center;font-size:1.1rem;letter-spacing:.4em;padding:10px 0 0;opacity:.95}
+.chips button img{width:19px;height:19px;object-fit:contain;vertical-align:-4px;margin-right:5px}
+.card{display:flex;gap:12px}
+.card .thumb{flex:none;width:66px;height:66px;background:#fff;border:1.5px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:5px}
+.card .thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.card .cmain{flex:1;min-width:0}
+.card .cmain h3{margin-top:2px}
+.adbox{border:2px dashed var(--gold);background:#fffdf4;border-radius:14px;padding:12px 14px;margin:16px 0 4px;text-align:center}
+.adbox .adtag{display:inline-block;font-size:.7rem;font-weight:800;color:#5c3d00;background:var(--gold);border-radius:999px;padding:2px 9px;margin-bottom:6px}
+.adbox a{display:block;font-size:1rem;font-weight:800;color:var(--red);text-decoration:none}
+.adbox a:hover{text-decoration:underline}
+.adbox .adnote{font-size:.74rem;color:var(--muted);margin:6px 0 0}
+@media (max-width:560px){.hero img.heroimg{width:78px}.card .thumb{width:54px;height:54px}}
 @media (min-width:700px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
 </style>
 </head>
 <body>
 <header>
 <div class="wrap" style="padding-bottom:0">
+<div class="hero">
+<div class="herotext">
 <h1><span class="bag">🛍️</span> セール＆福袋ナビ</h1>
 <p>全国のセール・キャンペーン（Yahoo!ショッピング／楽天市場／Amazon／各企業）と福袋2027をまとめた非公式サイトです。ジャンル別・季節イベント別・地域別に探せて、全件を横断検索できます。</p>
+</div>
+<img class="heroimg" src="images/genre-fukubukuro.webp" alt="福袋を持った馬のイラスト">
+</div>
+<div class="seasonbar" id="seasonBar" aria-hidden="true"></div>
 </div>
 </header>
 <div class="wrap">
@@ -425,6 +489,8 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 <button data-tab="fuku">🎁 福袋2027 <span class="n">__COUNT_FUKU__件</span></button>
 <button data-tab="all">すべて</button>
 </div>
+
+<!-- rakuten-ad-top -->
 
 <div class="filterlabel">ジャンル</div>
 <div class="chips" id="genreChips"></div>
@@ -463,6 +529,8 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 <div id="list"></div>
 <div id="noresult" class="empty" style="display:none">条件に合う項目がありませんでした。</div>
 
+<!-- rakuten-ad-bottom -->
+
 <section class="history">
 <h2>📝 更新履歴</h2>
 <ul id="historyList"></ul>
@@ -472,11 +540,36 @@ footer{max-width:960px;margin:0 auto;padding:0 12px 26px;font-size:.78rem;color:
 </div>
 <footer>
 <p>※このサイトは個人が作成した非公式のまとめです。価格・日程などの情報は各項目の出典（公式ページ等）で必ずご確認ください。情報が古い場合や誤りがある場合があります。</p>
+<p>ジャンルのイラストには「いらすとや」（https://www.irasutoya.com）の素材を利用しています。</p>
 <p>バージョン __VERSION__</p>
 </footer>
 
 <script>
 const DATA = __DATA_JSON__;
+const GENRE_IMG = {
+'ネット通販': 'images/genre-ec.webp',
+'実店舗チェーン': 'images/genre-shop.webp',
+'家電量販店': 'images/genre-kaden.svg',
+'ポイント還元': 'images/genre-point.webp',
+'外食': 'images/genre-gaisyoku.webp',
+'食品・コンビニ': 'images/genre-conveni.webp',
+'ファッション': 'images/genre-fashion.webp',
+'カフェ': 'images/genre-cafe.webp',
+'百貨店・モール': 'images/genre-dept.webp',
+'コスメ・美容': 'images/genre-cosme.webp',
+'雑貨・インテリア': 'images/genre-zakka.webp',
+'日用品・雑貨': 'images/genre-zakka.webp',
+'家電・デジモノ': 'images/genre-kaden.svg',
+'スーパー・食品': 'images/genre-super.svg',
+'スポーツ・アウトドア': 'images/genre-sports.webp',
+'ゲーム・ホビー': 'images/genre-game.webp',
+'書店・文具・メディア': 'images/genre-book.webp',
+'その他': 'images/genre-fukubukuro.webp',
+'ペット': 'images/genre-pet.webp',
+'お酒': 'images/genre-sake.webp',
+'ドラッグストア': 'images/genre-drug.webp'
+};
+function genreImg(g){ return GENRE_IMG[g] || ''; }
 const today = new Date(); today.setHours(0,0,0,0);
 let tab = 'sale', genre = '', season = '', region = '';
 
@@ -512,7 +605,7 @@ const items = allItems();
 const genres = [...new Set(items.map(i => i.genre))].sort();
 const gc = document.getElementById('genreChips');
 gc.innerHTML = '<button data-g="" class="' + (genre===''?'active':'') + '">すべて</button>' +
-genres.map(g => '<button data-g="' + esc(g) + '" class="' + (genre===g?'active':'') + '">' + esc(g) + '</button>').join('');
+genres.map(g => { const im = genreImg(g); return '<button data-g="' + esc(g) + '" class="' + (genre===g?'active':'') + '">' + (im? '<img src="' + im + '" alt="" loading="lazy">': '') + esc(g) + '</button>'; }).join('');
 gc.querySelectorAll('button').forEach(b => b.onclick = () => { genre = b.dataset.g; render();});
 const seasons = [...new Set(items.flatMap(i => i.seasons))];
 const order = ['ブラックフライデー','クリスマス','年末年始・初売り','ウインターセール','バレンタイン','節分','ひな祭り','ゴールデンウィーク','サマーセール・夏休み','お盆','ハロウィン','決算セール','スーパーSALE・お買い物マラソン','ポイント還元祭'];
@@ -548,12 +641,14 @@ const lastYear = it.lastYear? '<div class="source">昨年の様子：' + esc(it.
 let calBtns = '';
 if(isISODate(it.start)) calBtns += calBtnRow(it, 'start');
 if(isISODate(it.end)) calBtns += calBtnRow(it, 'end');
-return '<article class="card" id="card-' + it._id + '"><div class="badges">' + badges + '</div>' +
+const gim = genreImg(it.genre);
+const thumb = gim? '<div class="thumb"><img src="' + gim + '" alt="' + esc(it.genre) + 'のイラスト" loading="lazy"></div>': '';
+return '<article class="card" id="card-' + it._id + '">' + thumb + '<div class="cmain"><div class="badges">' + badges + '</div>' +
 '<h3><span class="shop">' + esc(it.shop) + '</span> ' + esc(it.name) + '</h3>' +
 priceLine +
 (period? '<div class="meta">🗓 ' + esc(period) + '</div>': '') +
 (detail? '<p class="body">' + esc(detail) + '</p>': '') +
-link + lastYear + calBtns + '</article>';
+link + lastYear + calBtns + '</div></article>';
 }
 function passesFilters(it){
 const q = document.getElementById('q').value.trim().toLowerCase();
@@ -774,6 +869,12 @@ renderCalendar(); renderCalDay();
 renderCalendar();
 renderCalDay();
 document.getElementById('historyList').innerHTML = (DATA.history || []).map(h => '<li>' + esc(h.date) + ' ― ' + esc(h.text) + '</li>').join('');
+// 季節の飾り（月ごとに切り替え）
+(function(){
+const SEASONS = ['🎍✨🧧','👹💝🍫','🌸🎎🌷','🌸🌷🐝','🎏🌿🍀','☔🐸💧','🎋🌌⭐','🌻🍉🌊','🎑🍡🐇','🎃👻🍬','🍁🦔🌰','🎄⛄🎅'];
+const bar = document.getElementById('seasonBar');
+if(bar) bar.textContent = SEASONS[today.getMonth()];
+})();
 render();
 </script>
 </body>

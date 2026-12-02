@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- テレビ（家電ジャンル用 自作SVG） -->
+  <line x1="100" y1="52" x2="62" y2="14" stroke="#7a6a58" stroke-width="6" stroke-linecap="round"/>
+  <line x1="100" y1="52" x2="140" y2="12" stroke="#7a6a58" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="12" r="6" fill="#d92b2b"/>
+  <circle cx="142" cy="10" r="6" fill="#d92b2b"/>
+  <rect x="22" y="48" width="156" height="104" rx="12" fill="#2b2118"/>
+  <rect x="34" y="60" width="132" height="80" rx="7" fill="#8fd0f5"/>
+  <path d="M34 128 L84 84 L108 108 L132 88 L166 122 L166 140 L34 140 Z" fill="#1d9e5f"/>
+  <circle cx="142" cy="78" r="9" fill="#f5a623"/>
+  <rect x="78" y="152" width="44" height="8" fill="#7a6a58"/>
+  <rect x="58" y="160" width="84" height="8" rx="4" fill="#7a6a58"/>
+</svg>

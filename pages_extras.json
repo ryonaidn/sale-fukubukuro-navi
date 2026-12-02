@@ -1,4 +1,1 @@
-{
-  "_note": "GitHub Pages版の追加要素の設定。ga4_measurement_id に Ryo が GA4 で発行した測定ID（G- で始まる文字列）を入れると、build_site.py の再生成時に GA4 タグが自動で index.html に入ります。空の間はタグを一切出しません。IDはここに1行書くだけで有効化できます。",
-  "ga4_measurement_id": "G-JFX3L10ZWH"
-}
+{"_note":"GitHub Pages版の追加要素の設定。ga4_measurement_id に Ryo が GA4 で発行した測定ID（G- で始まる文字列）を入れると、build_site.py の再生成時に GA4 タグが自動で index.html に入ります。空の間はタグを一切出しません。IDはここに1行書くだけで有効化できます。","_rakuten_ad_note":"rakuten_ad.url は Ryo 本人の楽天アフィリエイトリンク。ID部分（ichiba/59a7dc56.70aaac30.59a7dc57.b34d25e6）は ~/workspace/fukugyou/rakuten-afi/links.md（2026-11-18に楽天アフィリエイト管理画面で作成・記録済み）で確認したもの。pc= の遷移先は楽天市場のトップ。空にすると広告枠は出ません。","ga4_measurement_id":"G-JFX3L10ZWH","rakuten_ad":{"text":"楽天市場でセール・福袋をチェック","url":"https://hb.afl.rakuten.co.jp/ichiba/59a7dc56.70aaac30.59a7dc57.b34d25e6/?pc=https%3A%2F%2Fwww.rakuten.co.jp%2F"}}
